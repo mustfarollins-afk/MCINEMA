@@ -2,9 +2,10 @@
    - الصور: كاش أولاً (تبقى محفوظة لأطول مدة يسمح بها الجهاز)
    - بيانات TMDB: تظهر فوراً من الكاش وتتحدّث بالخلفية
    - المكتبات والخطوط: كاش أولاً */
-const V = 'v1';
+const V = 'v4';
 const IMG = 'mk-img-' + V, API = 'mk-api-' + V, STATIC = 'mk-static-' + V;
-const KEEP = [IMG, API, STATIC];
+const SHELL = 'mk-shell-' + V;
+const KEEP = [IMG, API, STATIC, SHELL];
 const MAX_IMG = 2500, MAX_API = 600;
 
 const STATIC_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com',
@@ -15,6 +16,7 @@ self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const names = await caches.keys();
     await Promise.all(names.filter(n => n.startsWith('mk-') && !KEEP.includes(n)).map(n => caches.delete(n)));
+    try { if (self.registration.navigationPreload) await self.registration.navigationPreload.enable(); } catch (e) {}
     await self.clients.claim();
   })());
 });
@@ -70,11 +72,29 @@ async function cacheFirstStatic(req) {
   } catch (e) { return Response.error(); }
 }
 
+/* الهيكل (index/manifest): الشبكة أولاً (تحديثات GitHub تظهر فوراً)، وإذا تأخرت 3 ثواني أو انقطع النت يفتح من الكاش */
+async function shell(req, event) {
+  const c = await caches.open(SHELL);
+  const fresh = (async () => {
+    const pre = event.preloadResponse ? await event.preloadResponse : null;
+    return pre || fetch(req);
+  })().then(r => { if (r && r.status === 200) c.put(req, r.clone()).catch(() => {}); return r; });
+  const timeout = new Promise(res => setTimeout(() => res(null), 3000));
+  let r = null;
+  try { r = await Promise.race([fresh, timeout]); } catch (e) {}
+  if (r && (r.ok || r.type === 'opaqueredirect')) return r;
+  const hit = await c.match(req, { ignoreSearch: true });
+  if (hit) { event.waitUntil(fresh.catch(() => {})); return hit; }
+  if (r) return r;
+  try { return await fresh; } catch (e) { return Response.error(); }
+}
+
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
   let u;
   try { u = new URL(req.url); } catch (e) { return; }
+  if (u.origin === location.origin && (req.mode === 'navigate' || /(manifest\.webmanifest|icon-192\.png|icon-512\.png|icon-maskable-512\.png|apple-touch-icon\.png|favicon-32\.png)$/.test(u.pathname))) { event.respondWith(shell(req, event)); return; }
   if (u.protocol !== 'https:') return;
   const h = u.hostname;
   if (h === 'image.tmdb.org' || h === 'i.ytimg.com') { event.respondWith(cacheFirstImage(req)); return; }

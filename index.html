@@ -3786,7 +3786,7 @@ window.alert = function(msg){
                         for (let i = 0; i < px.length; i += 4) { const mn = Math.min(px[i], px[i + 1], px[i + 2]); const al = 255 - mn; if (al < 8) { px[i + 3] = 0; } else { for (let c = 0; c < 3; c++) px[i + c] = Math.max(0, Math.min(255, (px[i + c] - mn) * 255 / al)); px[i + 3] = al; } }
                         cx.putImageData(img, 0, 0); src = cv.toDataURL('image/png');
                     } else if (!opaque) {
-                        white = n > 0 && (sum / n) < 0.55 && (col / n) < 0.12;   // شعار شفاف غامق وبدون ألوان -> أبيض (الملوّن يبقى بألوانه)
+                        white = n > 0 && clear / tot > 0.3 && (sum / n) < 0.55 && (col / n) < 0.12;   // شعار شفاف غامق وبدون ألوان -> أبيض (الملوّن يبقى بألوانه)
                     }
                 } catch (e) {}
                 if (src && tok === window._openTok) { _logoByKey.set(type + ':' + id, { src: src, white: false }); document.getElementById('m-logo').src = src; dmod.classList.remove('logo-white'); dmod.classList.add('has-logo'); requestAnimationFrame(reveal); }
@@ -4961,7 +4961,11 @@ window.alert = function(msg){
         if (document.fullscreenElement || Date.now() - (window._fsAt || 0) < 1200) { last = nd; return; }   // دخول/خروج ملء الشاشة
         last = nd;
         if (window._swiping || Date.now() - (window._swipeAt || 0) < 1200) return;
-        if (closeTop()) return;                      // سكّرنا نافذة/قسم
+        if (closeTop()) {
+        // آيفون: نمسح «التقدم للأمام» من السجل حتى لا يسحبه النظام فوق سحبنا
+        if (/iP(hone|ad|od)/.test(navigator.userAgent)) { try { history.pushState({ ak: nd + 1 }, ''); last = nd + 1; } catch (e) {} }
+        return;
+      }                      // سكّرنا نافذة/قسم
         // الصفحة الرئيسية: أول ضغطة = رسالة، الضغطة الثانية تطلع من الموقع
         showExitToast();
         exitUntil = Date.now() + 2500;
@@ -8380,14 +8384,14 @@ addEventListener('touchstart',function(e){
  var l=window.__topLayer();
  if(!l||l==='busy')return;
   if(l==='acct'||l==='dlg'||l==='pfsheet')return;   // المزامنة: زر الإغلاق أو رجوع أندرويد فقط
-  if((l==='details'||l==='actor')&&d!==-1)return;   // الصفحة تخرج لليسار: السحب من الحافة اليمنى
- g={d:d,l:l,x:t.clientX,y:t.clientY,t:e.timeStamp,dx:0,v:0,on:false};
+   g={d:d,l:l,x:t.clientX,y:t.clientY,t:e.timeStamp,dx:0,v:0,on:false};
 },{capture:true,passive:true});
 addEventListener('touchmove',function(e){
  if(!g||g.done)return;
  var t=e.touches[0],dx=(t.clientX-g.x)*g.d,dy=Math.abs(t.clientY-g.y);
  if(!g.on){
   if(dy>10&&dy>dx){g=null;return}
+    if(dx>0&&dx>=dy&&e.cancelable)e.preventDefault();   // لا تتحرك الصفوف تحت الإصبع
   if(dx<8||dx<dy)return;
   g.on=true; window._swiping=true; g.el=$(IDS[g.l]||'');
   if(g.l==='more'&&g.el)laterStyle(g);
@@ -8620,6 +8624,27 @@ window.mkStackPop=function(prev){
 /* صفحات الملف الشخصي: لا تُعاد حركة الدخول لاحقاً (سبب القفزة) */
 addEventListener('animationend',function(e){
   var t=e.target;if(e.animationName==='mkIn'&&(t.id==='profile-page'||t.id==='pf-more-page'))t.classList.remove('modal-ios-enter');
+},true);
+})();
+</script>
+<script id="mk-edge">
+/* نمنع سحب النظام من الحافة (كان يسحب صفحتين ويُظهر شاشة سوداء)، ونُبقي النقر هناك شغالاً */
+(function(){
+var tap=null;
+addEventListener('touchstart',function(e){
+  tap=null;
+  var t=e.touches[0];
+  if(e.touches.length!==1||!e.cancelable||!window.__topLayer||!window.__topLayer())return;
+  if(t.clientX>20&&t.clientX<innerWidth-20)return;
+  if(e.target.closest&&e.target.closest('input,textarea,select,video,iframe'))return;
+  e.preventDefault();
+  tap={el:e.target,x:t.clientX,y:t.clientY,at:e.timeStamp};
+},{capture:true,passive:false});
+addEventListener('touchmove',function(e){var t=e.touches[0];if(tap&&Math.abs(t.clientX-tap.x)+Math.abs(t.clientY-tap.y)>10)tap=null},{capture:true,passive:true});
+addEventListener('touchcancel',function(){tap=null},true);
+addEventListener('touchend',function(e){
+  var c=tap;tap=null;
+  if(c&&e.timeStamp-c.at<500)c.el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
 },true);
 })();
 </script>

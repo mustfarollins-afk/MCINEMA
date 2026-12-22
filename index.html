@@ -4926,6 +4926,7 @@ window.alert = function(msg){
     const activated = () => { try { return !navigator.userActivation || navigator.userActivation.isActive; } catch (e) { return true; } };
     function fill() {                       // يُستدعى فقط من لمسة حقيقية
         if (trav) { pendingFill = true; return; }          // ننتظر انتهاء الرجوع للجذر حتى ما يتلخبط السجل
+        if (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) return;   // آيفون: لا سجل، حتى لا يسحب النظام فوق سحبنا
         if (!activated()) return;                          // لمسة تمرير/بدون تفاعل: لا نضيف مداخل (كانت سبب الخروج المباشر)
         try {
             let a = cur();
@@ -4961,11 +4962,7 @@ window.alert = function(msg){
         if (document.fullscreenElement || Date.now() - (window._fsAt || 0) < 1200) { last = nd; return; }   // دخول/خروج ملء الشاشة
         last = nd;
         if (window._swiping || Date.now() - (window._swipeAt || 0) < 1200) return;
-        if (closeTop()) {
-        // آيفون: نمسح «التقدم للأمام» من السجل حتى لا يسحبه النظام فوق سحبنا
-        if (/iP(hone|ad|od)/.test(navigator.userAgent)) { try { history.pushState({ ak: nd + 1 }, ''); last = nd + 1; } catch (e) {} }
-        return;
-      }                      // سكّرنا نافذة/قسم
+        if (closeTop()) return;                      // سكّرنا نافذة/قسم
         // الصفحة الرئيسية: أول ضغطة = رسالة، الضغطة الثانية تطلع من الموقع
         showExitToast();
         exitUntil = Date.now() + 2500;
@@ -8396,6 +8393,7 @@ addEventListener('touchmove',function(e){
   g.on=true; window._swiping=true; g.el=$(IDS[g.l]||'');
   if(g.l==='more'&&g.el)laterStyle(g);
   if(g.l==='lib'&&g.el)libStyle(g);
+    if(g.l==='later'||g.l==='lib')window.__holdNav();
    if(g.l==='ai')g.bd=$('ai-bd');
    if(g.el){g.el.classList.remove('modal-ios-enter');
    var p=g.l==='details'&&window._dtStack&&window._dtStack[window._dtStack.length-1];
@@ -8627,25 +8625,26 @@ addEventListener('animationend',function(e){
 },true);
 })();
 </script>
-<script id="mk-edge">
-/* نمنع سحب النظام من الحافة (كان يسحب صفحتين ويُظهر شاشة سوداء)، ونُبقي النقر هناك شغالاً */
+<style id="mk-later-bar">
+html body:has(#later-page:not(.hidden)) #later-page#later-page#later-page#later-page{z-index:4900!important}
+html body:has(#later-page:not(.hidden)) .nav-bar.nav-bar{z-index:4950!important}
+html body:has(#later-page:not(.hidden)) #ai-fab#ai-fab{z-index:4960!important}
+html body:has(#later-page:not(.hidden)):has(#ai-chat.ai-open) .nav-bar.nav-bar{z-index:4000!important}
+</style>
+<style id="mk-holdnav">
+html body.mk-holdnav:not(#_) .nav-bar.nav-bar.nav-bar{z-index:5650!important;opacity:1!important;visibility:visible!important;transition:none!important;animation:none!important}
+html body.mk-holdnav:not(#_) .nav-bar .nav-item{transition:none!important;animation:none!important}
+</style>
+<script id="mk-holdnav-js">
+/* القائمة السفلية ثابتة طول السحب وبعده بلحظة حتى لا ترمش */
 (function(){
-var tap=null;
-addEventListener('touchstart',function(e){
-  tap=null;
-  var t=e.touches[0];
-  if(e.touches.length!==1||!e.cancelable||!window.__topLayer||!window.__topLayer())return;
-  if(t.clientX>20&&t.clientX<innerWidth-20)return;
-  if(e.target.closest&&e.target.closest('input,textarea,select,video,iframe'))return;
-  e.preventDefault();
-  tap={el:e.target,x:t.clientX,y:t.clientY,at:e.timeStamp};
-},{capture:true,passive:false});
-addEventListener('touchmove',function(e){var t=e.touches[0];if(tap&&Math.abs(t.clientX-tap.x)+Math.abs(t.clientY-tap.y)>10)tap=null},{capture:true,passive:true});
-addEventListener('touchcancel',function(){tap=null},true);
-addEventListener('touchend',function(e){
-  var c=tap;tap=null;
-  if(c&&e.timeStamp-c.at<500)c.el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
-},true);
+var t=null;
+window.__holdNav=function(){clearTimeout(t);document.body.classList.add('mk-holdnav')};
+['touchend','touchcancel'].forEach(function(n){addEventListener(n,function(){
+  if(!document.body.classList.contains('mk-holdnav'))return;
+  clearTimeout(t);t=setTimeout(function(){document.body.classList.remove('mk-holdnav')},700);
+},true)});
+if(navigator.standalone===true)addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a)e.preventDefault()},true);
 })();
 </script>
 </body>

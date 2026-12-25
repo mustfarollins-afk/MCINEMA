@@ -6412,9 +6412,7 @@ html[dir=ltr] #later-page .lp-back{left:14px;right:auto}
 <!-- صفحة الملف الشخصي -->
 <div id="profile-page" class="modal-screen hidden">
   <div class="ios-back-btn" onclick="closeModal('profile-page')"><i class="fas fa-chevron-right"></i><span>رجوع</span></div>
-  <div class="pf-actions">
-    <button class="pf-more" onclick="pfMenu(event)" aria-label="المزيد"><svg class="mk-dots" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>
-  </div>
+  <button class="pf-more" onclick="pfMenu(event)" aria-label="المزيد"><svg class="mk-dots" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>
   <div class="pf-cover" id="pf-cover" onclick="pfImgSheet('cover')">
     <div class="pf-avatar" id="pf-avatar" onclick="event.stopPropagation();pfImgSheet('avatar')"></div>
   </div>
@@ -8994,19 +8992,6 @@ if(navigator.standalone===true)addEventListener('click',function(e){var a=e.targ
 <style id="mk-pf-scroll">html body #profile-page .ios-back-btn,html body #profile-page .pf-more{position:absolute!important}</style>
 <style id="mk-mirror">html[dir=ltr] :is(.bkp,.bkm){direction:ltr!important}html[dir=ltr] :is(.bk-r,.bk-l){text-align:left!important}html[dir=ltr] #ai-chat .ai-back svg,html[dir=ltr] #ai-send :is(svg,i){transform:scaleX(-1)}html[dir=ltr] .ml-2{margin-left:0!important;margin-right:.5rem!important}html[dir=ltr] .pr-3{padding-right:0!important;padding-left:.75rem!important}html[dir=ltr] .left-2{left:auto!important;right:.5rem!important}html[dir=ltr] .text-right{text-align:left!important}html[dir=ltr] :is(i.fa-chevron-left,i.fa-chevron-right,i.fa-arrow-left,i.fa-arrow-right,i.fa-angle-left,i.fa-angle-right){transform:scaleX(-1)}html[dir=ltr] :is(.swiper,video) :is(i.fa-chevron-left,i.fa-chevron-right){transform:none}</style>
 <script>if(window.MK_LANG&&window.MK_LANG!=='ar')document.querySelectorAll('body [dir=rtl]').forEach(function(e){e.setAttribute('data-mkdir','');e.dir='ltr';});</script>
-<style id="pf-actions-style">
-#profile-page .pf-actions{position:fixed;top:calc(14px + var(--sat,0px));left:14px;z-index:6500;display:flex;direction:ltr;align-items:center;height:46px;padding:0 4px;border-radius:999px;background:rgba(28,28,36,.62);border:1px solid rgba(222,186,106,.38);box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.10);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
-html[dir=ltr] #profile-page .pf-actions{left:auto;right:14px}
-#profile-page .pf-actions .pf-bell,#profile-page .pf-actions .pf-more{position:relative!important;top:auto!important;left:auto!important;right:auto!important;width:44px!important;height:38px!important;margin:0;padding:0;display:flex;align-items:center;justify-content:center;border:0!important;border-radius:999px;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:#fff}
-#profile-page .pf-actions .pf-bell{color:#f0d593}
-#profile-page .pf-actions .pf-bell::after{content:"";position:absolute;right:-.5px;top:9px;bottom:9px;width:1px;background:rgba(255,255,255,.18)}
-#profile-page .pf-actions button:active{background:rgba(255,255,255,.12)!important}
-#profile-page .pf-actions .notif-badge{position:absolute;top:1px;left:4px;right:auto}
-#profile-page .pf-actions .pf-more svg{position:static!important;margin:0!important;transform:none!important;width:24px;height:24px;display:block;fill:#fff;color:#fff}
-#profile-page .pf-actions .pf-more svg *{fill:#fff!important}
-#notif-overlay{z-index:7000!important}
-#notif-panel{z-index:7001!important}
-</style>
 <style id="mk-nav-search">.nav-bar .nav-item{padding-left:12px;padding-right:12px}</style>
 </body>
 </html>

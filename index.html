@@ -1751,7 +1751,9 @@ var _f=window.fetch;window.fetch=function(u,o){try{if(typeof u==='string'&&u.ind
 <div id="mk-boot" style="position:fixed;inset:0;background:#060608;z-index:2147483647"></div>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>(function(){function off(){var b=document.getElementById('mk-boot');if(b)b.remove()}
-document.addEventListener('DOMContentLoaded',function(){setTimeout(off,120)});setTimeout(off,5000)})();</script>
+var st=null;try{st=JSON.parse(sessionStorage.getItem('mk_stay')||'null')}catch(e){}
+window.mkBootOff=off;
+if(!(st&&(st.profile||st.later||st.list)))document.addEventListener('DOMContentLoaded',function(){setTimeout(off,120)});setTimeout(off,5000)})();</script>
 
 <!-- HEADER -->
 
@@ -8710,6 +8712,55 @@ window.__holdNav=function(){clearTimeout(t);document.body.classList.add('mk-hold
   clearTimeout(t);t=setTimeout(function(){document.body.classList.remove('mk-holdnav')},700);
 },true)});
 if(navigator.standalone===true)addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a)e.preventDefault()},true);
+})();
+</script>
+<script id="mk-stay">
+/* بعد تحديث الصفحة نرجع لنفس المكان بدل الرئيسية */
+(function(){
+  var KEY='mk_stay',vm=null,ready=false;
+  var $=function(id){return document.getElementById(id)};
+  var shown=function(id){var e=$(id);return !!e&&!e.classList.contains('hidden')};
+  var navs=function(){return [].slice.call(document.querySelectorAll('.nav-item'))};
+  var open=window.openViewMore;
+  if(open)window.openViewMore=function(){vm=[].slice.call(arguments);return open.apply(this,arguments)};
+  function save(){
+    if(!ready)return;
+    try{
+      var b=$('header-back-btn'),q=$('search-input');
+      sessionStorage.setItem(KEY,JSON.stringify({
+        tab:navs().findIndex(function(n){return n.classList.contains('active')}),
+        list:shown('list-page'),
+        vm:shown('list-page')&&b&&b.style.display==='flex'?vm:null,
+        lib:shown('library-tabs-container')?currentActiveLibraryKey:null,
+        q:q?q.value:'',
+        profile:shown('profile-page'),later:shown('later-page'),
+        y:window.scrollY}));
+    }catch(e){}
+  }
+  addEventListener('pagehide',save);
+  document.addEventListener('visibilitychange',function(){if(document.hidden)save()});
+  document.addEventListener('click',function(){setTimeout(save,400)},true);
+  document.addEventListener('DOMContentLoaded',function(){
+    setTimeout(function(){
+      try{
+        var s=JSON.parse(sessionStorage.getItem(KEY)||'null');
+        if(s){
+          if(s.list&&s.vm&&window.openViewMore)window.openViewMore.apply(window,s.vm);
+          else if(s.list&&navs()[s.tab]){
+            if($('search-input'))$('search-input').value=s.q||'';
+            navs()[s.tab].click();
+            if(s.lib){renderSavedList(s.lib);currentActiveLibraryKey=s.lib}
+          }
+          if(s.profile&&window.openProfile)window.openProfile();
+          if(s.later&&window.openLaterPage)window.openLaterPage();
+          setTimeout(function(){window.scrollTo(0,s.y||0)},700);
+        }
+      }catch(e){console.error(e)}
+      ready=true;
+      // نشيل الغطاء بعد ما تنرسم الصفحة المطلوبة
+      setTimeout(function(){if(window.mkBootOff)window.mkBootOff()},450);
+    },0);
+  });
 })();
 </script>
 </body>

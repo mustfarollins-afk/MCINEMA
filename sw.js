@@ -116,3 +116,34 @@ self.addEventListener('fetch', event => {
   if (h === 'api.themoviedb.org') { event.respondWith(staleWhileRevalidate(req, event)); return; }
   if (STATIC_HOSTS.indexOf(h) !== -1) { event.respondWith(cacheFirstStatic(req)); return; }
 });
+
+/* إشعارات الحلقات الجديدة */
+const NOTIFY_API = 'https://mk-notify.' + location.hostname.split('.').slice(1).join('.') + '/api/notifications';
+
+self.addEventListener('push', event => {
+  event.waitUntil((async () => {
+    let items = [];
+    try {
+      const sub = await self.registration.pushManager.getSubscription();
+      const r = await fetch(NOTIFY_API + '/pending?endpoint=' + encodeURIComponent(sub.endpoint), { cache: 'no-store' });
+      items = (await r.json()).items || [];
+    } catch (e) {}
+    if (!items.length) items = [{ title: 'حلقة جديدة', body: 'نزلت حلقة جديدة في مفضلتك' }];
+    const pages = await self.clients.matchAll({ type: 'window' });
+    for (const n of items) {
+      await self.registration.showNotification(n.title, {
+        body: n.body, icon: n.icon || 'icon-192.png', tag: 'mk-' + (n.showId || 'new'), dir: 'rtl', lang: 'ar'
+      });
+      pages.forEach(p => p.postMessage({ type: 'PUSH_RECEIVED', ...n }));
+    }
+  })());
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const pages = await self.clients.matchAll({ type: 'window' });
+    if (pages.length) return pages[0].focus();
+    return self.clients.openWindow('./');
+  })());
+});
